@@ -14,5 +14,5 @@ contract DeployBase is Script, DeployCore {
         vm.stopBroadcast();
     }
 
-    function testDeployPolygon() external {}
+    function testDeployBase() external {}
 }
