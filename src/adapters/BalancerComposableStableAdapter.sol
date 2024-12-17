@@ -6,18 +6,18 @@ import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IER
 import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Controllable} from "../core/base/Controllable.sol";
+import {ConstantsLib} from "../core/libs/ConstantsLib.sol";
 import {AmmAdapterIdLib} from "./libs/AmmAdapterIdLib.sol";
-import "./libs/balancer/BalancerErrors.sol";
+import {Errors} from "./libs/balancer/BalancerErrors.sol";
 import {FixedPoint} from "./libs/balancer/FixedPoint.sol";
 import {ScaleLib} from "./libs/balancer/ScaleLib.sol";
 import {StableMath} from "./libs/balancer/StableMath.sol";
-import "../core/libs/ConstantsLib.sol";
 import {IBComposableStablePoolMinimal} from "../integrations/balancer/IBComposableStablePoolMinimal.sol";
 import {IBVault, IAsset} from "../integrations/balancer/IBVault.sol";
+import {IBalancerHelper, IVault} from "../integrations/balancer/IBalancerHelper.sol";
 import {IAmmAdapter} from "../interfaces/IAmmAdapter.sol";
 import {IControllable} from "../interfaces/IControllable.sol";
 import {IBalancerAdapter} from "../interfaces/IBalancerAdapter.sol";
-import {IBalancerHelper, IVault} from "../integrations/balancer/IBalancerHelper.sol";
 
 /// @title AMM adapter for Balancer ComposableStable pools
 /// @author Alien Deployer (https://github.com/a17)
@@ -28,8 +28,6 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
 
     /// @inheritdoc IControllable
     string public constant VERSION = "1.0.0";
-
-    uint internal constant ONE = 1e18; // 18 decimal places
 
     // keccak256(abi.encode(uint256(keccak256("erc7201:stability.BalancerComposableStableAdapter")) - 1)) & ~bytes32(uint256(0xff));
     bytes32 private constant STORAGE_LOCATION = 0x4235c883b69d0c060f4f9a2c87fa015d10166773b6a97be421a79340d62c1e00;
@@ -143,12 +141,12 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
     /// @inheritdoc IAmmAdapter
     function poolTokens(address pool) public view returns (address[] memory tokens) {
         IBComposableStablePoolMinimal _pool = IBComposableStablePoolMinimal(pool);
-        (IERC20[] memory bTokens,,) = IBVault(_pool.getVault()).getPoolTokens(_pool.getPoolId());
+        (address[] memory bTokens,,) = IBVault(_pool.getVault()).getPoolTokens(_pool.getPoolId());
         uint bptIndex = _pool.getBptIndex();
         uint len = bTokens.length - 1;
         tokens = new address[](len);
         for (uint i; i < len; ++i) {
-            tokens[i] = address(bTokens[i < bptIndex ? i : i + 1]);
+            tokens[i] = bTokens[i < bptIndex ? i : i + 1];
         }
     }
 
@@ -165,14 +163,10 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
         GetLiquidityForAmountsVars memory v;
         IBComposableStablePoolMinimal _pool = IBComposableStablePoolMinimal(pool);
         v.poolId = _pool.getPoolId();
-        (IERC20[] memory tokens,,) = IBVault(_pool.getVault()).getPoolTokens(v.poolId);
-        v.len = tokens.length;
-        v.assets = new address[](v.len);
+        (v.assets,,) = IBVault(_pool.getVault()).getPoolTokens(v.poolId);
+        v.len = v.assets.length;
         v.bptIndex = _pool.getBptIndex();
         uint k;
-        for (uint i; i < v.len; ++i) {
-            v.assets[i] = address(tokens[i]);
-        }
         uint[] memory amountsIn;
         (liquidity, amountsIn) = IBalancerHelper(_getStorage().balancerHelpers).queryJoin(
             v.poolId,
@@ -201,14 +195,14 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
         IBComposableStablePoolMinimal _pool = IBComposableStablePoolMinimal(pool);
         v.bptIndex = _pool.getBptIndex();
         v.asset0Index = v.bptIndex == 0 ? 1 : 0;
-        (IERC20[] memory tokens, uint[] memory balances,) = IBVault(_pool.getVault()).getPoolTokens(_pool.getPoolId());
+        (address[] memory tokens, uint[] memory balances,) = IBVault(_pool.getVault()).getPoolTokens(_pool.getPoolId());
         uint totalInAsset0;
         uint len = tokens.length;
         uint[] memory pricedBalances = new uint[](len - 1);
         uint k;
         for (uint i; i < len; ++i) {
             if (i != v.bptIndex) {
-                uint tokenDecimals = IERC20Metadata(address(tokens[i])).decimals();
+                uint tokenDecimals = IERC20Metadata(tokens[i]).decimals();
                 uint price = i == v.asset0Index
                     ? 10 ** tokenDecimals
                     : getPrice(pool, address(tokens[i]), address(tokens[v.asset0Index]), 10 ** (tokenDecimals - 3)) * 1000;
@@ -232,7 +226,7 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
             amount -= FixedPoint.mulUp(amount, swapFeePercentage);
         }
         bytes32 poolId = _pool.getPoolId();
-        (IERC20[] memory tokens, uint[] memory balances,) = IBVault(_pool.getVault()).getPoolTokens(poolId);
+        (address[] memory tokens, uint[] memory balances,) = IBVault(_pool.getVault()).getPoolTokens(poolId);
 
         uint tokenInIndex = type(uint).max;
         uint tokenOutIndex = type(uint).max;
@@ -240,14 +234,14 @@ contract BalancerComposableStableAdapter is Controllable, IAmmAdapter, IBalancer
         uint len = tokens.length;
 
         for (uint i; i < len; ++i) {
-            if (address(tokens[i]) == tokenIn) {
+            if (tokens[i] == tokenIn) {
                 tokenInIndex = i;
                 break;
             }
         }
 
         for (uint i; i < len; ++i) {
-            if (address(tokens[i]) == tokenOut) {
+            if (tokens[i] == tokenOut) {
                 tokenOutIndex = i;
                 break;
             }
