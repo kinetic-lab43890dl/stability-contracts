@@ -25,6 +25,8 @@ import {IFlashLoanRecipient} from "../integrations/balancer/IFlashLoanRecipient.
 import {IBVault} from "../integrations/balancer/IBVault.sol";
 
 /// @title Silo V2 leverage strategy
+/// Changelog:
+///   1.1.0: use LeverageLendingBase 1.1.0
 /// @author Alien Deployer (https://github.com/a17)
 contract SiloLeverageStrategy is LeverageLendingBase, IFlashLoanRecipient {
     using SafeERC20 for IERC20;
@@ -34,7 +36,7 @@ contract SiloLeverageStrategy is LeverageLendingBase, IFlashLoanRecipient {
     /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
 
     /// @inheritdoc IControllable
-    string public constant VERSION = "1.0.0";
+    string public constant VERSION = "1.1.0";
 
     /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
     /*                       INITIALIZATION                       */
@@ -55,6 +57,7 @@ contract SiloLeverageStrategy is LeverageLendingBase, IFlashLoanRecipient {
         params.borrowingVault = addresses[3];
         params.flashLoanVault = addresses[4];
         params.helper = addresses[5];
+        params.targetLeveragePercent = 87_00;
         __LeverageLendingBase_init(params);
 
         IERC20(params.collateralAsset).forceApprove(params.lendingVault, type(uint).max);

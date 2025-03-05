@@ -33,7 +33,8 @@ contract SiloLeverageStrategyTest is SonicSetup, UniversalTest {
                 id: StrategyIdLib.SILO_LEVERAGE,
                 pool: address(0),
                 farmId: type(uint).max,
-                strategyInitAddresses: initStrategyAddresses
+                strategyInitAddresses: initStrategyAddresses,
+                strategyInitNums: new uint[](0)
             })
         );
     }
