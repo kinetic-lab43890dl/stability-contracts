@@ -11,11 +11,9 @@ contract DeployERC4626AdapterSonic is Script {
     function run() external {
         uint deployerPrivateKey = vm.envUint("PRIVATE_KEY");
         vm.startBroadcast(deployerPrivateKey);
-
         Proxy proxy = new Proxy();
         proxy.initProxy(address(new ERC4626Adapter()));
         ERC4626Adapter(address(proxy)).init(PLATFORM);
-
         vm.stopBroadcast();
     }
 
