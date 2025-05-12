@@ -15,17 +15,21 @@ import {IMetaProxy} from "../../interfaces/IMetaProxy.sol";
 contract MetaVaultProxy is UpgradeableProxy, IMetaProxy {
     /// @inheritdoc IMetaProxy
     function initProxy() external {
-        _init(IMetaVaultFactory(msg.sender).metaVaultImplementation());
+        _init(_getImplementation());
     }
 
     /// @inheritdoc IMetaProxy
     function upgrade() external {
         require(msg.sender == IPlatform(IControllable(address(this)).platform()).metaVaultFactory(), ProxyForbidden());
-        _upgradeTo(IMetaVaultFactory(msg.sender).metaVaultImplementation());
+        _upgradeTo(_getImplementation());
     }
 
     /// @inheritdoc IMetaProxy
     function implementation() external view returns (address) {
         return _implementation();
+    }
+
+    function _getImplementation() internal view returns (address) {
+        return IMetaVaultFactory(msg.sender).metaVaultImplementation();
     }
 }
