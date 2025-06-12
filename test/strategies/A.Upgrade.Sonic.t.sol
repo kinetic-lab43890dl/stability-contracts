@@ -12,7 +12,6 @@ import {IFactory} from "../../src/interfaces/IFactory.sol";
 import {IVault} from "../../src/interfaces/IVault.sol";
 import {IStrategy} from "../../src/interfaces/IStrategy.sol";
 import {IAToken} from "../../src/integrations/aave/IAToken.sol";
-import {IPool} from "../../src/integrations/aave/IPool.sol";
 import {CVault} from "../../src/core/vaults/CVault.sol";
 import {IPriceReader} from "../../src/interfaces/IPriceReader.sol";
 import {VaultTypeLib} from "../../src/core/libs/VaultTypeLib.sol";
