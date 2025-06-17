@@ -12,7 +12,7 @@ import {ISilo} from "../../src/integrations/silo/ISilo.sol";
 import {IPriceReader} from "../../src/interfaces/IPriceReader.sol";
 import {IStrategy} from "../../src/interfaces/IStrategy.sol";
 import {IVault} from "../../src/interfaces/IVault.sol";
-import {MetaVault, IMetaVault, IStabilityVault} from "../../src/core/vaults/MetaVault.sol";
+import {IMetaVault} from "../../src/core/vaults/MetaVault.sol";
 import {SonicConstantsLib} from "../../chains/sonic/SonicConstantsLib.sol";
 import {StrategyIdLib} from "../../src/strategies/libs/StrategyIdLib.sol";
 import {VaultTypeLib} from "../../src/core/libs/VaultTypeLib.sol";
@@ -66,8 +66,8 @@ contract SiUpgradeTest is Test {
 
         // ------------------- ensure that we cannot withdraw amount on 1% more than the calculated balance
         if (availableLiquidity < balanceAssets * 99 / 100) {
-            console.log("availableLiquidity", availableLiquidity);
-            console.log("balanceAssets", balanceAssets);
+            //            console.log("availableLiquidity", availableLiquidity);
+            //            console.log("balanceAssets", balanceAssets);
             vm.expectRevert();
             vm.prank(SonicConstantsLib.METAVAULT_metascUSD);
             vault.withdrawAssets(assets, maxWithdraw, new uint[](1));
