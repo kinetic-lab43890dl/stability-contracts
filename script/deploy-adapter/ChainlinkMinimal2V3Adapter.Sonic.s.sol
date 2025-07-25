@@ -6,7 +6,7 @@ import {ChainlinkMinimal2V3Adapter} from "../../src/adapters/ChainlinkMinimal2V3
 import {Proxy} from "../../src/core/proxy/Proxy.sol";
 import {Script} from "forge-std/Script.sol";
 
-contract DeployMetaVaultAdapterAdapterSonic is Script {
+contract DeployChainlinkMinimal2V3AdapterSonic is Script {
     address public constant PLATFORM = 0x4Aca671A420eEB58ecafE83700686a2AD06b20D8;
 
     function run() external {
