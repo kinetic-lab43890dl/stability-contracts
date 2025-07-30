@@ -2,8 +2,6 @@
 pragma solidity ^0.8.23;
 
 import {PriceReader} from "../../src/core/PriceReader.sol";
-import {AmmAdapterIdLib} from "../../src/adapters/libs/AmmAdapterIdLib.sol";
-import {Swapper} from "../../src/core/Swapper.sol";
 import {MetaVault} from "../../src/core/vaults/MetaVault.sol";
 import {WrappedMetaVault} from "../../src/core/vaults/WrappedMetaVault.sol";
 import {CVault} from "../../src/core/vaults/CVault.sol";
@@ -20,12 +18,10 @@ import {IControllable} from "../../src/interfaces/IControllable.sol";
 import {IPriceReader} from "../../src/interfaces/IPriceReader.sol";
 import {IWrappedMetaVault} from "../../src/interfaces/IWrappedMetaVault.sol";
 import {SiloALMFStrategy} from "../../src/strategies/SiloALMFStrategy.sol";
-import {SiloAdvancedLeverageStrategy} from "../../src/strategies/SiloAdvancedLeverageStrategy.sol";
 import {SonicConstantsLib} from "../../chains/sonic/SonicConstantsLib.sol";
 import {StrategyIdLib} from "../../src/strategies/libs/StrategyIdLib.sol";
 import {VaultTypeLib} from "../../src/core/libs/VaultTypeLib.sol";
 import {console, Test} from "forge-std/Test.sol";
-import {MetaVaultAdapter} from "../../src/adapters/MetaVaultAdapter.sol";
 
 contract SiALMFUpgradeTest is Test {
     // uint public constant FORK_BLOCK = 39484599; // Jul-21-2025 08:14:43 AM +UTC
@@ -98,15 +94,15 @@ contract SiALMFUpgradeTest is Test {
         uint gas0 = gasleft();
         vault.depositAssets(assets, amountsMax, 0, address(this));
         vm.roll(block.number + 6);
-        console.log("!!!!!!!!!!!!!!! gas used for deposit", gas0 - gasleft());
+        //console.log("!!!!!!!!!!!!!!! gas used for deposit", gas0 - gasleft());
         //assertLt(gas0 - gasleft(), 12e6, "Deposit should not use more than 12 mln gas");
 
         // ---------------------------------- Withdraw
         uint shares = vault.balanceOf(address(this));
         gas0 = gasleft();
         uint[] memory withdrawn = vault.withdrawAssets(assets, shares, new uint[](1));
-        console.log("!!!!!!!!!!!!!!! gas used for withdraw", gas0 - gasleft());
-        // assertLt(gas0 - gasleft(), 16e6, "Withdraw should not use more than 16 mln gas");
+        //console.log("!!!!!!!!!!!!!!! gas used for withdraw", gas0 - gasleft());
+        assertLt(gas0 - gasleft(), 16e6, "Withdraw should not use more than 16 mln gas");
 
         assertApproxEqAbs(amount, withdrawn[0], amount / 100 * 2, "Withdrawn amount does not match deposited amount");
         assertEq(vault.balanceOf(address(this)), 0, "Shares should be zero after withdrawal");
@@ -119,8 +115,8 @@ contract SiALMFUpgradeTest is Test {
             vm.prank(hardWorker);
             IVault(address(vault)).doHardWork();
 
-            console.log("!!!!!!!!!!!!!!!!!!! gas used for hardwork", gas0 - gasleft());
-            // todo assertLt(gas0 - gasleft(), 16e6, "Hardwork should not use more than 16 mln gas");
+            //console.log("!!!!!!!!!!!!!!!!!!! gas used for hardwork", gas0 - gasleft());
+            assertLt(gas0 - gasleft(), 16e6, "Hardwork should not use more than 16 mln gas");
         }
 
         // ---------------------------------- Emergency exit
@@ -131,7 +127,7 @@ contract SiALMFUpgradeTest is Test {
             strategy.emergencyStopInvesting();
 
             console.log("!!!!!!!!!!!!!!!!!!!! gas used for emergency exit", gas0 - gasleft());
-            // todo assertLt(gas0 - gasleft(), 16e6, "Emergency exit should not use more than 16 mln gas");
+            assertLt(gas0 - gasleft(), 16e6, "Emergency exit should not use more than 16 mln gas");
         }
     }
 
@@ -473,8 +469,8 @@ contract SiALMFUpgradeTest is Test {
         uint balance = multiVault.balanceOf(user);
         address[] memory assets = multiVault.assetsForWithdraw();
 
-        console.log("balance", balance);
-        console.log("subvalut", multiVault.vaultForWithdraw());
+        //        console.log("balance", balance);
+        //        console.log("subvalut", multiVault.vaultForWithdraw());
 
         vm.prank(user);
         multiVault.withdrawAssets(assets, balance * percents / 100_00, new uint[](1));
