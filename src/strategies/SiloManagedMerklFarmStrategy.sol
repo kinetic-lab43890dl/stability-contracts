@@ -127,7 +127,7 @@ contract SiloManagedMerklFarmStrategy is MerklStrategyBase, FarmingStrategyBase 
 
     /// @inheritdoc IStrategy
     function isReadyForHardWork() external pure returns (bool isReady) {
-        isReady = true; // todo
+        isReady = true;
     }
 
     /// @inheritdoc IStrategy
