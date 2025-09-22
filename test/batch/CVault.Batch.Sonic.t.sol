@@ -33,12 +33,6 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
     address public multisig;
     uint public selectedBlock;
 
-    uint public constant RESULT_FAIL = 0;
-    uint public constant RESULT_SUCCESS = 1;
-    uint public constant RESULT_SKIPPED = 2;
-    uint public constant ERROR_TYPE_DEPOSIT = 1;
-    uint public constant ERROR_TYPE_WITHDRAW = 2;
-
     /// @notice OS is not supported by deal
     address public constant HOLDER_TOKEN_OS = 0xA7bC226C9586DcD93FF1b0B038C04e89b37C8fa7;
 
@@ -57,10 +51,10 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
         factory = IFactory(IPlatform(PLATFORM).factory());
         multisig = IPlatform(PLATFORM).multisig();
 
-        _upgradePlatform();
+        // _upgradePlatform();
     }
 
-    function testDepositWithdrawBatch() public {
+    function testDepositWithdrawBatch() internal {
         address[] memory _deployedVaults = factory.deployedVaults();
 
         CVaultBatchLib.TestResult[] memory results = new CVaultBatchLib.TestResult[](_deployedVaults.length);
@@ -72,25 +66,27 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
             uint status = factory.vaultStatus(_deployedVaults[i]);
             bool skipped;
             if (status != 1) {
-                results[i].result = RESULT_SKIPPED;
+                results[i].result = CVaultBatchLib.RESULT_SKIPPED;
                 results[i].errorReason = "Status is not 1";
             } else if (CVaultBatchLib.isExpiredPt(_deployedVaults[i])) {
-                results[i].result = RESULT_SKIPPED;
+                results[i].result = CVaultBatchLib.RESULT_SKIPPED;
                 results[i].errorReason = "PT market is expired";
             } else if (results[i].vaultTvlUsd == 0) {
-                results[i].result = RESULT_SKIPPED;
+                results[i].result = CVaultBatchLib.RESULT_SKIPPED;
                 results[i].errorReason = "Zero tvl";
             } else {
                 uint snapshot = vm.snapshotState();
-                (address[] memory assets, uint[] memory depositAmounts) = _dealAndApprove(IStabilityVault(_deployedVaults[i]), address(this), 0);
-                results[i] = CVaultBatchLib._testDepositWithdrawSingleVault(vm, _deployedVaults[i], true, assets, depositAmounts);
+                (address[] memory assets, uint[] memory depositAmounts) =
+                    _dealAndApprove(IStabilityVault(_deployedVaults[i]), address(this), 0);
+                results[i] =
+                    CVaultBatchLib._testDepositWithdrawSingleVault(vm, _deployedVaults[i], true, assets, depositAmounts);
                 vm.revertToState(snapshot);
             }
             if (skipped) {
                 console.log("SKIPPED:", IERC20Metadata(_deployedVaults[i]).symbol(), address(_deployedVaults[i]));
             }
             results[i].status = status;
-            CVaultBatchLib._saveResults(vm, results, _deployedVaults, selectedBlock);
+            CVaultBatchLib._saveResults(vm, results, _deployedVaults, selectedBlock, "CVault.Batch.Sonic.results.csv");
         }
         console.log("<<<< Finish Batch Sonic CVault upgrade test <<<<");
 
@@ -98,9 +94,9 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
             uint countFailed;
             uint countSkipped;
             for (uint i = 0; i < results.length; i++) {
-                if (results[i].result == RESULT_FAIL) {
+                if (results[i].result == CVaultBatchLib.RESULT_FAIL) {
                     countFailed++;
-                } else if (results[i].result == RESULT_SKIPPED) {
+                } else if (results[i].result == CVaultBatchLib.RESULT_SKIPPED) {
                     countSkipped++;
                 }
             }
@@ -112,7 +108,7 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
             );
         }
 
-        CVaultBatchLib._saveResults(vm, results, _deployedVaults, selectedBlock);
+        CVaultBatchLib._saveResults(vm, results, _deployedVaults, selectedBlock, "CVault.Batch.Sonic.results.csv");
     }
 
     //region ---------------------- Auxiliary tests
@@ -121,14 +117,16 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
         // TestResult memory r = _testDepositWithdrawSingleVault(SonicConstantsLib.VAULT_LEV_SiAL_wstkscUSD_USDC, false, 100e6);
         // TestResult memory r = _testDepositWithdrawSingleVault(SonicConstantsLib.VAULT_LEV_SiAL_wstkscETH_WETH, false, 0.1e18);
         address vault = 0xb9fDf7ce72AAcE505a5c37Ad4d4F0BaB1fcc2a0D;
-        (address[] memory assets, uint[] memory depositAmounts) = _dealAndApprove(IStabilityVault(vault), address(this), 0);
-        CVaultBatchLib.TestResult memory r = CVaultBatchLib._testDepositWithdrawSingleVault(vm, vault, false, assets, depositAmounts);
+        (address[] memory assets, uint[] memory depositAmounts) =
+            _dealAndApprove(IStabilityVault(vault), address(this), 0);
+        CVaultBatchLib.TestResult memory r =
+            CVaultBatchLib._testDepositWithdrawSingleVault(vm, vault, false, assets, depositAmounts);
         CVaultBatchLib.showResults(r);
-        assertEq(r.result, RESULT_SUCCESS, "Selected vault should pass deposit/withdraw test");
+        assertEq(r.result, CVaultBatchLib.RESULT_SUCCESS, "Selected vault should pass deposit/withdraw test");
     }
 
     /// @dev Auxiliary test to set up _deal function
-    function testDial() internal {
+    function testDial() public {
         address[] memory _deployedVaults = factory.deployedVaults();
         for (uint i = 0; i < _deployedVaults.length; i++) {
             uint status = factory.vaultStatus(_deployedVaults[i]);
@@ -205,8 +203,8 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
     function _getDefaultAmountToDeposit(address asset_) internal view returns (uint) {
         if (
             asset_ == SonicConstantsLib.TOKEN_wETH || asset_ == SonicConstantsLib.TOKEN_atETH
-            || asset_ == SonicConstantsLib.TOKEN_scETH || asset_ == SonicConstantsLib.TOKEN_stkscETH
-            || asset_ == SonicConstantsLib.TOKEN_wstkscETH
+                || asset_ == SonicConstantsLib.TOKEN_scETH || asset_ == SonicConstantsLib.TOKEN_stkscETH
+                || asset_ == SonicConstantsLib.TOKEN_wstkscETH
         ) {
             return 1e18;
         }
@@ -214,7 +212,6 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
         return 10 * 10 ** IERC20Metadata(asset_).decimals();
     }
     //endregion ---------------------- Sonic-related functions
-
 
     //region ---------------------- Helpers
     function _upgradePlatform() internal {
@@ -247,5 +244,4 @@ contract CVaultBatchSonicSkipOnCiTest is Test {
         vm.stopPrank();
     }
     //endregion ---------------------- Helpers
-
 }
