@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {console} from "forge-std/console.sol";
+// import {console} from "forge-std/console.sol";
 import {Test} from "forge-std/Test.sol";
 import {UniswapV3Adapter} from "../../src/adapters/UniswapV3Adapter.sol";
 import {AmmAdapterIdLib} from "../../src/adapters/libs/AmmAdapterIdLib.sol";
-import {SonicSetup, SonicConstantsLib} from "../base/chains/SonicSetup.sol";
+import {SonicConstantsLib} from "../base/chains/SonicSetup.sol";
 import {IPlatform} from "../../src/interfaces/IPlatform.sol";
 
 contract UniswapV3AdapterUpgrade414SonicTest is Test {
@@ -28,10 +28,16 @@ contract UniswapV3AdapterUpgrade414SonicTest is Test {
     function testGetTwaSqrtPrice() public view {
         uint price = adapter.getPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18);
         uint twaPrice5 = adapter.getTwaPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18, 300);
-        uint twaPrice1 = adapter.getTwaPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18, 60);
-        uint twaPrice10 = adapter.getTwaPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18, 6000);
 
-        console.log(price, twaPrice1, twaPrice5, twaPrice10);
+        assertApproxEqAbs(price, twaPrice5, price * 3 / 10, "current price ~ twa price");
+        assertNotEq(price, twaPrice5, "current price != twa price");
+    }
+
+    function testGetTwaSqrtPriceZeroPeriod() public view {
+        uint price = adapter.getPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18);
+        uint twaPrice = adapter.getTwaPrice(SonicConstantsLib.POOL_SHADOW_CL_STBL_USDC, SonicConstantsLib.TOKEN_STBL, SonicConstantsLib.TOKEN_USDC, 1e18, 0);
+
+        assertEq(price, twaPrice, "current price == twa price");
     }
 
     //endregion ------------------------------------ Tests
